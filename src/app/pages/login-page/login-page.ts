@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { applyServerErrors } from '../../utils/form-errors';
@@ -34,6 +35,8 @@ export class LoginPage {
   errorMessage = signal('');
   /** Set when the user was sent back here because the session expired. */
   readonly sessionExpired = this.route.snapshot.queryParamMap.get('reason') === 'expired';
+  // the "Don't have an account?" link is shown only if the backend allows registration
+  readonly registrationEnabled = toSignal(this.authService.registrationEnabled(), { initialValue: false });
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],

@@ -1,59 +1,60 @@
-# WebshopCentralFrontend
+# Webshop Central frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.5.
+[![CI](https://github.com/Honya752/webshop-central-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/Honya752/webshop-central-frontend/actions/workflows/ci.yml)
 
-## Development server
+Admin interface of Webshop Central: products, webshops, orders, wholesalers and statistics in one place.
+It is a single page application that calls the REST API of the [backend](https://github.com/Honya752/webshop-central-backend),
+every business rule and permission is checked there.
 
-To start a local development server, run:
+## Tech stack
 
-```bash
-ng serve
-```
+- Angular 21 (standalone components, signals)
+- PrimeNG 21 with the Aura theme
+- Tailwind CSS 4
+- Chart.js (dashboard charts), JsBarcode (EAN barcodes)
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Requirements
 
-## Code scaffolding
+- Node.js 22 or newer, npm 11
+- a running backend, by default on `http://localhost:3000` (see the backend README)
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Getting started
 
 ```bash
-ng generate --help
+npm ci
+npm start
 ```
 
-## Building
+Then open http://localhost:4200 and log in with a user of the backend.
 
-To build the project run:
+## Backend address
+
+| File | Used by |
+|---|---|
+| `src/environment.ts` | `npm start` (development) |
+| `src/environment.production.ts` | `npm run build` (production) |
+
+Change `apiUrl` if the backend runs somewhere else.
+
+## Build
 
 ```bash
-ng build
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+The output is in `dist/webshop-central-frontend/browser`, a static site that any web server can serve.
+The CI (`.github/workflows/ci.yml`) runs the same production build on every push and pull request.
 
-## Running unit tests
+## Project structure
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
 ```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
+src/app/
+  pages/         one component per page
+  layouts/       AuthLayout (login, register), MainLayout (top bar, menu, content)
+  components/    reusable parts, e.g. status tags, barcode, store credentials and jobs
+  services/      calls to the backend, one per area
+  guards/        route guards, they mirror the backend permissions
+  interceptors/  adds the JWT to the requests, logs out on 401
+  types/         types of the backend requests and responses
+  pipes/, validators/, utils/   money formatting, form helpers, labels
 ```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

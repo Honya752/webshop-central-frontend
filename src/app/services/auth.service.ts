@@ -57,6 +57,16 @@ export class AuthService {
             );
     }
 
+    // REGISTRATION_ENABLED on the backend; false if it cannot be read
+    registrationEnabled(): Observable<boolean> {
+        return this.http
+            .get<ApiResponse<{ registrationEnabled: boolean }>>(`${environment.apiUrl}/auth/settings`)
+            .pipe(
+                map(response => response.data.registrationEnabled),
+                catchError(() => of(false))
+            );
+    }
+
     register(payload: RegisterRequest) {
         return this.http
             .post<ApiResponse<LoginResponse>>(`${environment.apiUrl}/auth/register`, payload)

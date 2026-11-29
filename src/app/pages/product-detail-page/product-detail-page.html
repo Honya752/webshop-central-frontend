@@ -1,200 +1,297 @@
 <p-card>
     <div class="flex items-start justify-between px-4 mb-6">
-        <h1 class="header">{{ productName() }}</h1>
+        <div>
+            <h1 class="header text-left!">{{ productName() }}</h1>
+            @if (product(); as p) {
+            <small class="text-gray-500">{{ p.brand }}, {{ p.category }}</small>
+            }
+        </div>
         @if (product(); as p) {
         <p-button icon="pi pi-pencil" label="Edit" severity="success" [outlined]="true"
             [routerLink]="['/product', p.id, 'edit']" />
         }
     </div>
 
-    <div class="flex justify-evenly gap-6 text-lg px-4">
-        <div class="shrink-0">
-            @if (product()?.images?.[0]; as image) {
-            <img [src]="image.url" [alt]="image.alt || productName()" class="w-48 rounded" />
-            }
+    <div class="flex flex-col md:flex-row gap-6 px-4">
+        @if (product()?.images?.[0]; as image) {
+        <img [src]="image.url" [alt]="image.alt || productName()"
+            class="w-48 h-36 max-w-none object-cover rounded-md border border-gray-200 shrink-0" />
+        }
+        @else {
+        <div class="w-48 h-36 rounded-md bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
+            <i class="pi pi-image text-3xl"></i>
         </div>
-        <div class="w-full">
-            <p>Brand: <span class="font-bold">{{ product()?.brand }}</span></p>
-            <p>Category: <span class="font-bold">{{ product()?.category }}</span></p>
-            <p>SKU: <span class="font-bold font-mono">{{ product()?.sku }}</span></p>
-            <p>Base price: <span class="font-bold">{{ product()?.price | money:product()?.currency }}</span></p>
-            <p>Available stock: <span class="font-bold">{{ totalStock() | number }} pcs</span>
+        }
+
+        <div class="grid grid-cols-2 xl:grid-cols-3 gap-4 flex-1 content-start">
+            <div class="flex flex-col">
+                <small class="text-gray-500">SKU</small>
+                <span class="font-bold font-mono">{{ product()?.sku }}</span>
+            </div>
+            <div class="flex flex-col">
+                <small class="text-gray-500">Base price</small>
+                <span class="font-bold">{{ product()?.price | money:product()?.currency }}</span>
+            </div>
+            <div class="flex flex-col items-start">
+                <small class="text-gray-500">Available stock</small>
+                <span class="font-bold">{{ totalStock() | number }} pcs</span>
+                @if (product()) {
                 @if (totalStock() <= 0) {
-                <p-tag severity="danger" value="Out of stock" class="ml-2" />
+                <p-tag severity="danger" icon="pi pi-times-circle" value="Out of stock" />
                 }
                 @else if (totalStock() <= 5) {
-                <p-tag severity="warn" value="Low stock" class="ml-2" />
+                <p-tag severity="warn" icon="pi pi-exclamation-triangle" value="Low stock" />
                 }
                 @else {
-                <p-tag severity="success" value="In stock" class="ml-2" />
+                <p-tag severity="success" icon="pi pi-check" value="In stock" />
                 }
-            </p>
+                }
+            </div>
+            <div class="flex flex-col">
+                <small class="text-gray-500">Listed in</small>
+                <span class="font-bold">{{ product()?.mappings?.length ?? 0 }} store(s)</span>
+            </div>
+            <div class="flex flex-col">
+                <small class="text-gray-500">Created</small>
+                <span class="font-bold">{{ product()?.createdAt | date:'yyyy. MM. dd. HH:mm' }}</span>
+            </div>
+            <div class="flex flex-col">
+                <small class="text-gray-500">Last updated</small>
+                <span class="font-bold">{{ product()?.updatedAt | date:'yyyy. MM. dd. HH:mm' }}</span>
+            </div>
         </div>
-        <div class="w-full">
-            <p>Created at: <span class="font-bold">{{ product()?.createdAt | date:'yyyy. MM. dd. HH:mm' }}</span></p>
-            <p>Last updated: <span class="font-bold">{{ product()?.updatedAt | date:'yyyy. MM. dd. HH:mm' }}</span></p>
-            <p>Listed in: <span class="font-bold">{{ product()?.mappings?.length ?? 0 }} store(s)</span></p>
-            @if (product()?.ean; as ean) {
+
+        @if (product()?.ean; as ean) {
+        <div class="flex flex-col shrink-0">
+            <small class="text-gray-500">EAN</small>
             <app-barcode [value]="ean" />
-            }
         </div>
+        }
     </div>
 </p-card>
 
 <p-card class="mt-6">
-    <p-table [value]="product()?.localizations ?? []" [loading]="isLoading()">
-        <ng-template #caption>
-            <div class="flex items-center justify-between">
-                <span class="text-xl font-bold">Localizations</span>
-            </div>
-        </ng-template>
+    <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($any($event))">
+        <p-tablist>
+            <p-tab value="localizations">
+                <span class="flex items-center gap-2">
+                    <i class="pi pi-globe"></i> Localizations
+                    <p-badge [value]="product()?.localizations?.length ?? 0" severity="secondary" />
+                </span>
+            </p-tab>
+            <p-tab value="stores">
+                <span class="flex items-center gap-2">
+                    <i class="pi pi-shop"></i> Stores
+                    <p-badge [value]="product()?.mappings?.length ?? 0" severity="secondary" />
+                </span>
+            </p-tab>
+            <p-tab value="stocks">
+                <span class="flex items-center gap-2">
+                    <i class="pi pi-truck"></i> Wholesaler stocks
+                    <p-badge [value]="product()?.stocks?.length ?? 0" severity="secondary" />
+                </span>
+            </p-tab>
+            <p-tab value="orders">
+                <span class="flex items-center gap-2">
+                    <i class="pi pi-shopping-cart"></i> Recent orders
+                    <p-badge [value]="product()?.orders?.length ?? 0" severity="secondary" />
+                </span>
+            </p-tab>
+        </p-tablist>
 
-        <ng-template #header>
-            <tr>
-                <th>Region</th>
-                <th>Name</th>
-                <th>Description</th>
-            </tr>
-        </ng-template>
+        <p-tabpanels>
+            <!-- Localizations -->
+            <p-tabpanel value="localizations">
+                <p-table [value]="product()?.localizations ?? []" [loading]="isLoading()" [rowHover]="true">
+                    <ng-template #header>
+                        <tr>
+                            <th class="w-0">Region</th>
+                            <th>Name</th>
+                            <th>Description</th>
+                        </tr>
+                    </ng-template>
 
-        <ng-template #body let-localization>
-            <tr>
-                <td class="text-2xl" [title]="localization.region">{{ getFlagEmoji(localization.region) }}</td>
-                <td class="font-bold">{{ localization.name }}</td>
-                <td>{{ localization.description }}</td>
-            </tr>
-        </ng-template>
-    </p-table>
-</p-card>
+                    <ng-template #body let-localization>
+                        <tr>
+                            <td class="w-0">
+                                <p-tag severity="secondary" [value]="localization.region" class="font-mono!" />
+                            </td>
+                            <td class="font-bold whitespace-nowrap">{{ localization.name }}</td>
+                            <td class="text-gray-700">{{ localization.description }}</td>
+                        </tr>
+                    </ng-template>
 
-<p-card class="mt-6">
-    <form [formGroup]="webshopForm" (ngSubmit)="addToWebshop()" class="form">
-        <div class="field w-full">
-            <label for="storeId">Add product to store</label>
-            <p-select [options]="storeOptions()" inputId="storeId" formControlName="storeId" optionLabel="label" optionValue="value"
-                placeholder="Select a store" class="w-full" [checkmark]="true" [showClear]="true" />
-        </div>
+                    <ng-template #emptymessage>
+                        <tr>
+                            <td colspan="3">
+                                <div class="flex flex-col items-center gap-2 py-8 text-gray-500">
+                                    <i class="pi pi-globe text-3xl"></i>
+                                    <span>No localizations yet</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            </p-tabpanel>
 
-        <button pButton>
-            <i class="pi pi-plus" pButtonIcon></i>
-            <span pButtonLabel>Add</span>
-        </button>
-    </form>
-</p-card>
+            <!-- Stores -->
+            <p-tabpanel value="stores">
+                <p-table [value]="product()?.mappings ?? []" [loading]="isLoading()" [rowHover]="true">
+                    <ng-template #caption>
+                        <form [formGroup]="webshopForm" (ngSubmit)="addToWebshop()"
+                            class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-xl font-bold">Uploaded to</span>
+                                <span class="text-sm text-gray-500">The sync button uploads the current data again</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <p-select [options]="availableStoreOptions()" formControlName="storeId" optionLabel="label"
+                                    optionValue="value" placeholder="Select a store" class="w-64" [checkmark]="true"
+                                    emptyMessage="Uploaded to every store" />
+                                <p-button type="submit" icon="pi pi-upload" label="Upload" [loading]="syncingStoreId() === 'new'"
+                                    [disabled]="!webshopForm.controls.storeId.value" />
+                            </div>
+                        </form>
+                    </ng-template>
 
-<p-card class="mt-6">
-    <p-table [value]="product()?.stocks ?? []" [loading]="isLoading()">
+                    <ng-template #header>
+                        <tr>
+                            <th>Store</th>
+                            <th>Status</th>
+                            <th>External ID</th>
+                            <th>Last synced</th>
+                            <th class="w-0"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </ng-template>
 
-        <ng-template #caption>
-            <div class="flex items-center justify-between">
-                <span class="text-xl font-bold">Wholesaler stocks</span>
-            </div>
-        </ng-template>
+                    <ng-template #body let-map>
+                        <tr>
+                            <td>
+                                <a class="link-text font-bold" [routerLink]="['/store', map.storeId]">{{ map.storeName }}</a>
+                                @if (map.externalUrl) {
+                                <div>
+                                    <app-external-link [href]="map.externalUrl" class="text-sm">Open in the webshop</app-external-link>
+                                </div>
+                                }
+                            </td>
+                            <td>
+                                @if (isInSync(map)) {
+                                <p-tag severity="success" icon="pi pi-check" value="In sync" />
+                                }
+                                @else {
+                                <p-tag severity="warn" icon="pi pi-exclamation-triangle" value="Out of sync" />
+                                }
+                            </td>
+                            <td class="font-mono!">{{ map.externalId ?? '-' }}</td>
+                            <td class="text-gray-500 whitespace-nowrap">{{ (map.lastSyncedAt | date:'yyyy. MM. dd. HH:mm') ?? '-' }}</td>
+                            <td class="w-0">
+                                <p-button icon="pi pi-sync" [rounded]="true" severity="secondary" [outlined]="true"
+                                    [loading]="syncingStoreId() === map.storeId" ariaLabel="Sync to the store"
+                                    title="Sync to the store" (onClick)="syncWithStore(map.storeId)" />
+                            </td>
+                        </tr>
+                    </ng-template>
 
-        <ng-template #header>
-            <tr>
-                <th>Wholesaler name</th>
-                <th>Quantity</th>
-                <th>Wholesale price</th>
-                <th>Last synced</th>
-            </tr>
-        </ng-template>
+                    <ng-template #emptymessage>
+                        <tr>
+                            <td colspan="5">
+                                <div class="flex flex-col items-center gap-2 py-8 text-gray-500">
+                                    <i class="pi pi-shop text-3xl"></i>
+                                    <span>Not uploaded to any store yet, select one above</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            </p-tabpanel>
 
-        <ng-template #body let-stock>
-            <tr>
-                <td>
-                    <a class="link-text" [routerLink]="['/wholesaler', stock.wholesalerId]">{{ stock.name }}</a>
-                </td>
-                <td class="font-mono">{{stock.stock}}</td>
-                <td>{{ stock.price | money:stock.currency }}</td>
-                <td>{{ stock.updatedAt | date:'yyyy. MM. dd. HH:mm' }}</td>
-            </tr>
-        </ng-template>
+            <!-- Wholesaler stocks -->
+            <p-tabpanel value="stocks">
+                <p-table [value]="product()?.stocks ?? []" [loading]="isLoading()" [rowHover]="true">
+                    <ng-template #header>
+                        <tr>
+                            <th>Wholesaler</th>
+                            <th>Stock</th>
+                            <th class="text-right!">Wholesale price</th>
+                            <th>Last updated</th>
+                        </tr>
+                    </ng-template>
 
-    </p-table>
-</p-card>
+                    <ng-template #body let-stock>
+                        <tr>
+                            <td>
+                                <a class="link-text font-bold" [routerLink]="['/wholesaler', stock.wholesalerId]">{{ stock.name }}</a>
+                            </td>
+                            <td>
+                                @if (stock.stock <= 0) {
+                                <p-tag severity="danger" icon="pi pi-times-circle" value="Out of stock" class="whitespace-nowrap" />
+                                }
+                                @else if (stock.stock <= 5) {
+                                <p-tag severity="warn" icon="pi pi-exclamation-triangle" value="Low stock" class="whitespace-nowrap" />
+                                }
+                                @else {
+                                <p-tag severity="success" icon="pi pi-check" value="In stock" class="whitespace-nowrap" />
+                                }
+                                <div><small class="text-gray-500">{{ stock.stock }} pcs</small></div>
+                            </td>
+                            <td class="text-right! font-bold whitespace-nowrap">{{ stock.price | money:stock.currency }}</td>
+                            <td class="text-gray-500 whitespace-nowrap">{{ (stock.updatedAt | date:'yyyy. MM. dd. HH:mm') ?? '-' }}</td>
+                        </tr>
+                    </ng-template>
 
-<p-card class="mt-6">
-    <p-table [value]="product()?.mappings ?? []" [loading]="isLoading()">
-        <ng-template #caption>
-            <div class="flex items-center justify-between">
-                <span class="text-xl font-bold">Store mappings</span>
-            </div>
-        </ng-template>
+                    <ng-template #emptymessage>
+                        <tr>
+                            <td colspan="4">
+                                <div class="flex flex-col items-center gap-2 py-8 text-gray-500">
+                                    <i class="pi pi-truck text-3xl"></i>
+                                    <span>No wholesaler has this product</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            </p-tabpanel>
 
-        <ng-template #header>
-            <tr>
-                <th>Store name</th>
-                <th>Status</th>
-                <th>External ID</th>
-                <th>External link</th>
-                <th>Last synced at</th>
-                <th></th>
-            </tr>
-        </ng-template>
+            <!-- Recent orders -->
+            <p-tabpanel value="orders">
+                <p-table [value]="product()?.orders ?? []" [loading]="isLoading()" [rowHover]="true">
+                    <ng-template #header>
+                        <tr>
+                            <th>Store</th>
+                            <th>Quantity</th>
+                            <th class="text-right!">Unit price</th>
+                            <th>Date</th>
+                            <th class="w-0"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </ng-template>
 
-        <ng-template #body let-map>
-            <tr>
-                <td>
-                    <a class="link-text" [routerLink]="['/store', map.storeId]">{{ map.storeName }}</a>
-                </td>
-                <td>
-                    @if (isInSync(map)) {
-                    <p-tag severity="success" value="In sync" />
-                    }
-                    @else {
-                    <p-tag severity="warn" value="Out of sync" />
-                    }
-                </td>
-                <td class="font-mono">{{map.externalId ?? '-'}}</td>
-                <td>
-                    <app-external-link [href]="map.externalUrl">Open in the webshop</app-external-link>
-                </td>
-                <td>
-                    <span class="my-auto">{{ map.lastSyncedAt | date:'yyyy. MM. dd. HH:mm' }}</span>
-                </td>
-                <td>
-                    <p-button class="float-right" icon="pi pi-sync" [rounded]="true" severity="secondary"
-                        [outlined]="true" (click)="syncWithStore(map.storeId, product()?.id ?? null)" />
-                </td>
-            </tr>
-        </ng-template>
-    </p-table>
-</p-card>
+                    <ng-template #body let-order>
+                        <tr>
+                            <td>
+                                <a class="link-text font-bold" [routerLink]="['/store', order.storeId]">{{ order.storeName }}</a>
+                            </td>
+                            <td class="whitespace-nowrap">{{ order.quantity }} pcs</td>
+                            <td class="text-right! font-bold whitespace-nowrap">{{ order.unitPrice | money:order.currency }}</td>
+                            <td class="text-gray-500 whitespace-nowrap">{{ order.createdAt | date:'yyyy. MM. dd. HH:mm' }}</td>
+                            <td class="w-0">
+                                <p-button icon="pi pi-chevron-right" [rounded]="true" severity="secondary" [outlined]="true"
+                                    [routerLink]="['/order', order.orderId]" ariaLabel="Open order" title="Open order" />
+                            </td>
+                        </tr>
+                    </ng-template>
 
-<p-card class="mt-6">
-    <p-table [value]="product()?.orders ?? []" [loading]="isLoading()">
-
-        <ng-template #caption>
-            <div class="flex items-center justify-between">
-                <span class="text-xl font-bold">Recent Orders</span>
-            </div>
-        </ng-template>
-
-        <ng-template #header>
-            <tr>
-                <th>Store name</th>
-                <th>Quantity</th>
-                <th>Unit price</th>
-                <th>Date</th>
-                <th></th>
-            </tr>
-        </ng-template>
-
-        <ng-template #body let-order>
-            <tr>
-                <td>
-                    <a class="link-text" [routerLink]="['/store', order.storeId]">{{ order.storeName }}</a>
-                </td>
-                <td class="font-mono">{{order.quantity}}</td>
-                <td>{{ order.unitPrice | money:order.currency }}</td>
-                <td>{{ order.createdAt | date:'yyyy. MM. dd. HH:mm' }}</td>
-                <td>
-                    <p-button icon="pi pi-chevron-right" [rounded]="true" severity="secondary" [outlined]="true"
-                        [routerLink]="['/order', order.orderId]" class="float-right" />
-                </td>
-            </tr>
-        </ng-template>
-
-    </p-table>
+                    <ng-template #emptymessage>
+                        <tr>
+                            <td colspan="5">
+                                <div class="flex flex-col items-center gap-2 py-8 text-gray-500">
+                                    <i class="pi pi-shopping-cart text-3xl"></i>
+                                    <span>No orders with this product yet</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+            </p-tabpanel>
+        </p-tabpanels>
+    </p-tabs>
 </p-card>
