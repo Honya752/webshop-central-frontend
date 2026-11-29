@@ -57,7 +57,7 @@ export class DashboardPage implements OnInit {
   ];
   readonly currencyOptions = CURRENCY_OPTIONS;
 
-  period: Period = '30d';
+  period: Period = '90d';
   currency = DEFAULT_CURRENCY;
 
   readonly kpis: KpiTile[] = [
