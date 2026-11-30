@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { UsersService } from '../../services/users.service';
+import { AuthService } from '../../services/auth.service';
 import { StoresService } from '../../services/stores.service';
 import { CreateUser, UpdateUser } from '../../types/user';
 import { StoreSummary } from '../../types/store';
@@ -33,6 +34,7 @@ export class CreateUserPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly messageService = inject(MessageService);
+  private readonly authService = inject(AuthService);
 
   id: string | null = null;
   isEditMode = false;
@@ -51,7 +53,7 @@ export class CreateUserPage implements OnInit {
   private readonly storeRoleHints: Record<StoreRole, string> = {
     VIEWER: 'Can see the orders, products and statistics of the store',
     MODERATOR: 'Can also change order statuses, sync products and see the jobs',
-    ADMIN: 'Can also edit the store and manage its webshop and API keys',
+    ADMIN: 'Can also edit the store and manage its webshop connection',
   };
 
   readonly roleHint = signal(this.roleHints.USER);
@@ -137,22 +139,36 @@ export class CreateUserPage implements OnInit {
         ...(raw.email ? { email: raw.email } : {}),
         ...(raw.globalRole ? { globalRole: raw.globalRole } : {}),
         ...(raw.password ? { password: raw.password } : {}),
-        storeMembership: raw.storeId
-          ? {
-            storeId: raw.storeId,
-            ...(raw.storeRole ? { role: raw.storeRole } : {}),
-          }
-          : null,
+        // a cleared store role means Viewer, as the placeholder says (omitting it would keep the old role)
+        storeMembership: raw.storeId ? { storeId: raw.storeId, role: raw.storeRole ?? 'VIEWER' } : null,
       };
+
+      const editingMyself = this.id === this.authService.currentUser()?.id;
 
       this.usersService.updateUser(payload, this.id).subscribe({
         next: user => {
-          this.isLoading.set(false);
-          this.router.navigate(['/users']);
           this.messageService.add({
             severity: 'success',
             summary: 'User updated',
             detail: `${user.name} updated successfully`,
+          });
+
+          if (!editingMyself) {
+            this.isLoading.set(false);
+            this.router.navigate(['/users']);
+            return;
+          }
+
+          // own account: new token and profile, so the new role and name apply at once
+          this.authService.refreshSession().subscribe({
+            next: () => {
+              this.isLoading.set(false);
+              this.router.navigate([this.authService.isSysadmin() ? '/users' : '/dashboard']);
+            },
+            error: () => {
+              this.isLoading.set(false);
+              this.authService.logout();
+            },
           });
         },
         error: (error) => {

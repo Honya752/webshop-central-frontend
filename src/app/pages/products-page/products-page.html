@@ -58,7 +58,7 @@
                 </td>
 
                 <td>
-                    @if (authService.isSysadmin()) {
+                    @if (authService.canManageProducts()) {
                     <a class="link-text font-bold" [routerLink]="['/product', product.id]">{{ product.name }}</a>
                     }
                     @else {
@@ -90,7 +90,7 @@
 
                 <td class="w-0 whitespace-nowrap">
                     <div class="flex gap-2 justify-end">
-                        @if (authService.isSysadmin()) {
+                        @if (authService.canManageProducts()) {
                         <p-button icon="pi pi-pencil" [rounded]="true" severity="success" [outlined]="true"
                             [routerLink]="['/product', product.id, 'edit']" ariaLabel="Edit product"
                             title="Edit product" />
@@ -100,7 +100,7 @@
                             (click)="confirmDelete($event, product)" ariaLabel="Delete product"
                             title="Delete product" />
                         }
-                        @if (authService.isSysadmin()) {
+                        @if (authService.canManageProducts()) {
                         <p-button icon="pi pi-chevron-right" [rounded]="true" severity="secondary" [outlined]="true"
                             [routerLink]="['/product', product.id]" ariaLabel="Open product" title="Open product" />
                         }

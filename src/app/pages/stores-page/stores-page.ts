@@ -92,7 +92,7 @@ export class StoresPage implements OnInit, AfterViewInit, OnDestroy {
   confirmDelete(event: Event, store: Store) {
     this.confirmationService.confirm({
       target: event.target as EventTarget,
-      message: `Are you sure you want to delete ${store.name}? Its API keys, product mappings and memberships are deleted too`,
+      message: `Are you sure you want to delete ${store.name}? Its product mappings and memberships are deleted too`,
       header: 'Delete store',
       icon: 'pi pi-exclamation-triangle',
       rejectButtonProps: {

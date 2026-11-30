@@ -158,7 +158,7 @@
         <ng-template #body let-alert>
             <tr>
                 <td>
-                    @if (authService.isSysadmin()) {
+                    @if (authService.canManageProducts()) {
                     <a class="link-text" [routerLink]="['/product', alert.productId]">{{ alert.name }}</a>
                     }
                     @else {{{ alert.name }}}
@@ -213,7 +213,7 @@
         <ng-template #body let-product>
             <tr>
                 <td>
-                    @if (authService.isSysadmin()) {
+                    @if (authService.canManageProducts()) {
                     <a class="link-text" [routerLink]="['/product', product.productId]">{{ product.name }}</a>
                     }
                     @else {{{ product.name }}}

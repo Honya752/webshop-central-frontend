@@ -38,7 +38,7 @@
             </td>
             <td class="font-mono">{{ job.attempts }}</td>
             <td>
-                @if (job.productId && authService.isSysadmin()) {
+                @if (job.productId && authService.canManageProducts()) {
                 <a class="link-text" [routerLink]="['/product', job.productId]">Open</a>
                 }
                 @else {-}
@@ -46,7 +46,7 @@
             <td class="text-red-600 break-all">{{ job.lastError ?? '' }}</td>
             <td>{{ (job.finishedAt | date:'yyyy. MM. dd. HH:mm:ss') ?? '-' }}</td>
             <td>
-                @if (job.status === 'FAILED') {
+                @if (job.status === 'FAILED' && canRetry()) {
                 <p-button icon="pi pi-replay" label="Retry" severity="secondary" [outlined]="true" size="small"
                     [loading]="retrying() === job.id" (onClick)="retry(job)" class="float-right" />
                 }

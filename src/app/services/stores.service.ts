@@ -13,11 +13,8 @@ import {
     SyncAllResult,
 } from '../types/integration';
 import {
-    CreatedStoreApiCredential,
     CreateStore,
-    CreateStoreApiCredential,
     Store,
-    StoreApiCredential,
     StoreDetail,
     StoreSummary,
     UpdateStore,
@@ -77,9 +74,10 @@ export class StoresService {
             .pipe(map(response => response.data));
     }
 
-    syncAllProductsToStore(storeId: string) {
+    // outOfSyncOnly: only the products changed since their last sync
+    syncAllProductsToStore(storeId: string, outOfSyncOnly = false) {
         return this.http
-            .post<ApiResponse<SyncAllResult>>(`${this.baseUrl}/${storeId}/product-sync-all`, {})
+            .post<ApiResponse<SyncAllResult>>(`${this.baseUrl}/${storeId}/product-sync-all`, {}, { params: { outOfSyncOnly } })
             .pipe(map(response => response.data));
     }
 
@@ -99,26 +97,6 @@ export class StoresService {
 
     deleteIntegrationCredentials(storeId: string) {
         return this.http.delete<void>(`${this.baseUrl}/${storeId}/integration-credentials`);
-    }
-
-    // API credentials (used by the webshop to call this system)
-
-    getApiCredentials(storeId: string) {
-        return this.http
-            .get<ApiResponse<StoreApiCredential[]>>(`${this.baseUrl}/${storeId}/api-credentials`)
-            .pipe(map(response => response.data));
-    }
-
-    createApiCredential(storeId: string, payload: CreateStoreApiCredential) {
-        return this.http
-            .post<ApiResponse<CreatedStoreApiCredential>>(`${this.baseUrl}/${storeId}/api-credentials`, payload)
-            .pipe(map(response => response.data));
-    }
-
-    deleteApiCredential(storeId: string, credentialId: string) {
-        return this.http
-            .delete<ApiResponse<StoreApiCredential>>(`${this.baseUrl}/${storeId}/api-credentials/${credentialId}`)
-            .pipe(map(response => response.data));
     }
 
     // Integration jobs

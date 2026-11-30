@@ -11,6 +11,8 @@ export type OrderStore = {
 export type OrderItem = {
     id: string;
     sku: string;
+    // name sent by the webshop, also kept when the product is deleted
+    name: string;
     quantity: number;
     unitPrice: number;
     total: number;

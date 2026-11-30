@@ -44,11 +44,24 @@ function roleGuard(allowed: (authService: AuthService, user: Profile, route: Act
                     summary: 'No access',
                     detail: 'You do not have permission to open this page',
                 });
-                return router.createUrlTree(['/dashboard']);
+                return router.createUrlTree([authService.homeUrl()]);
             })
         );
     };
 }
+
+// Users who cannot see the statistics go to their first page quietly, without a warning
+export const dashboardGuard: CanActivateFn = () => {
+    const authService = inject(AuthService);
+    const router = inject(Router);
+
+    return authService.ensureCurrentUser().pipe(
+        map(user => {
+            if (!user) return router.createUrlTree(['/login']);
+            return authService.canSeeDashboard() ? true : router.createUrlTree([authService.homeUrl()]);
+        })
+    );
+};
 
 /** SYSADMIN only. */
 export const sysadminGuard = roleGuard(auth => auth.isSysadmin());
