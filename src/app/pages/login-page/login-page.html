@@ -55,7 +55,11 @@
 
 
         <div class="flex items-center justify-between">
+            @if (registrationEnabled()) {
             <a routerLink="/register" class="link">Don't have an account?</a>
+            } @else {
+            <span></span>
+            }
 
             <button pButton type="submit" [disabled]="isSubmitting()">
                 <i class="pi pi-user"></i>

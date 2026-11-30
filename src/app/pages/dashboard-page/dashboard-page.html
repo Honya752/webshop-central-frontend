@@ -21,7 +21,7 @@
     </div>
     @if (summary(); as s) {
     <p class="px-4 text-sm">
-        From {{ s.meta.from }} to {{ s.meta.to }}, amounts in {{ s.meta.currency }} (other currencies converted with the ECB rate of the order's day), cancelled orders are not counted
+        From {{ s.meta.from }} to {{ s.meta.to }}, amounts in {{ s.meta.currency }}
     </p>
     }
 </p-card>
@@ -34,8 +34,8 @@
             <span class="font-bold"> {{ summary()?.totals?.needsAttention }} order(s) need attention</span>
             , some items could not be fulfilled automatically
         </span>
-        <p-button label="Open orders" icon="pi pi-chevron-right" iconPos="right" severity="secondary"
-            [outlined]="true" routerLink="/orders" />
+        <p-button label="Open orders" icon="pi pi-chevron-right" iconPos="right" severity="secondary" [outlined]="true"
+            routerLink="/orders" />
     </div>
 </p-card>
 }
@@ -172,7 +172,8 @@
                     <p-tag severity="danger" icon="pi pi-times-circle" value="Out of stock" />
                     }
                     @else if (alert.daysLeft <= 7) {
-                    <p-tag severity="warn" icon="pi pi-exclamation-triangle" [value]="(alert.daysLeft | number:'1.0-0') + ' days'" />
+                    <p-tag severity="warn" icon="pi pi-exclamation-triangle"
+                        [value]="(alert.daysLeft | number:'1.0-0') + ' days'" />
                     }
                     @else {
                     <p-tag severity="info" icon="pi pi-clock" [value]="(alert.daysLeft | number:'1.0-0') + ' days'" />
@@ -273,7 +274,8 @@
                 <td>{{ (store.lastWebhookAt | date:'yyyy. MM. dd. HH:mm') ?? '-' }}</td>
                 <td>
                     @if (store.needsAttentionOrders > 0) {
-                    <p-tag severity="warn" icon="pi pi-exclamation-triangle" [value]="store.needsAttentionOrders + ' order(s)'" />
+                    <p-tag severity="warn" icon="pi pi-exclamation-triangle"
+                        [value]="store.needsAttentionOrders + ' order(s)'" />
                     }
                     @else {-}
                 </td>
@@ -282,7 +284,8 @@
                     <p-tag severity="danger" icon="pi pi-times-circle" [value]="store.failedJobs + ' failed'" />
                     }
                     @if (store.pendingJobs > 0) {
-                    <p-tag severity="secondary" icon="pi pi-clock" [value]="store.pendingJobs + ' waiting'" class="ml-1" />
+                    <p-tag severity="secondary" icon="pi pi-clock" [value]="store.pendingJobs + ' waiting'"
+                        class="ml-1" />
                     }
                     @if (!store.failedJobs && !store.pendingJobs) {-}
                 </td>

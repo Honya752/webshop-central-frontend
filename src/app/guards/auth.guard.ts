@@ -18,6 +18,12 @@ export const authGuard: CanActivateFn = () => {
     return router.createUrlTree(['/login']);
 }
 
+// The register page only when the backend allows registration
+export const registrationGuard: CanActivateFn = () => {
+    const router = inject(Router);
+    return inject(AuthService).registrationEnabled().pipe(map(enabled => enabled || router.createUrlTree(['/login'])));
+}
+
 /**
  * Runs `allowed` once the profile is loaded (also after a page reload); otherwise sends the user
  * to the login page (not logged in) or to the dashboard with a message (no permission).

@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayout } from './layouts/auth-layout/auth-layout';
 import { MainLayout } from './layouts/main-layout/main-layout';
-import { authGuard, productManagerGuard, storeRoleGuard, sysadminGuard } from './guards/auth.guard';
+import { authGuard, productManagerGuard, registrationGuard, storeRoleGuard, sysadminGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
     {
@@ -10,7 +10,7 @@ export const routes: Routes = [
         children: [
             { path: '', pathMatch: 'full', redirectTo: 'login' },
             { path: 'login', loadComponent: () => import('./pages/login-page/login-page').then(m => m.LoginPage) },
-            { path: 'register', loadComponent: () => import('./pages/register-page/register-page').then(m => m.RegisterPage) },
+            { path: 'register', canActivate: [registrationGuard], loadComponent: () => import('./pages/register-page/register-page').then(m => m.RegisterPage) },
         ],
     },
 

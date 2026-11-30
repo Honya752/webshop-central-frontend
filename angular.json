@@ -48,6 +48,12 @@
                   "maximumError": "8kB"
                 }
               ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environment.ts",
+                  "with": "src/environment.production.ts"
+                }
+              ],
               "outputHashing": "all"
             },
             "development": {
