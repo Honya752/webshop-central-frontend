@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayout } from './layouts/auth-layout/auth-layout';
 import { MainLayout } from './layouts/main-layout/main-layout';
-import { authGuard, productManagerGuard, registrationGuard, storeRoleGuard, sysadminGuard } from './guards/auth.guard';
+import { authGuard, dashboardGuard, productManagerGuard, registrationGuard, storeRoleGuard, sysadminGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
     {
@@ -22,12 +22,12 @@ export const routes: Routes = [
         // the backend still checks every request.
         children: [
             { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-            { path: 'dashboard', loadComponent: () => import('./pages/dashboard-page/dashboard-page').then(m => m.DashboardPage) },
+            { path: 'dashboard', canActivate: [dashboardGuard], loadComponent: () => import('./pages/dashboard-page/dashboard-page').then(m => m.DashboardPage) },
 
             { path: 'products', loadComponent: () => import('./pages/products-page/products-page').then(m => m.ProductsPage) },
             { path: 'product/create', canActivate: [productManagerGuard], loadComponent: () => import('./pages/create-product-page/create-product-page').then(m => m.CreateProductPage) },
-            { path: 'product/:id', canActivate: [sysadminGuard], loadComponent: () => import('./pages/product-detail-page/product-detail-page').then(m => m.ProductDetailPage) },
-            { path: 'product/:id/edit', canActivate: [sysadminGuard], loadComponent: () => import('./pages/create-product-page/create-product-page').then(m => m.CreateProductPage) },
+            { path: 'product/:id', canActivate: [productManagerGuard], loadComponent: () => import('./pages/product-detail-page/product-detail-page').then(m => m.ProductDetailPage) },
+            { path: 'product/:id/edit', canActivate: [productManagerGuard], loadComponent: () => import('./pages/create-product-page/create-product-page').then(m => m.CreateProductPage) },
 
             { path: 'orders', canActivate: [sysadminGuard], loadComponent: () => import('./pages/orders-page/orders-page').then(m => m.OrdersPage) },
             { path: 'order/:id', loadComponent: () => import('./pages/order-detail-page/order-detail-page').then(m => m.OrderDetailPage) },

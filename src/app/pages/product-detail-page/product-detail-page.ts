@@ -1,8 +1,9 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Card } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
@@ -13,6 +14,7 @@ import { BadgeModule } from 'primeng/badge';
 import { ExternalLink } from '../../components/external-link/external-link';
 import { BarcodeComponent } from '../../components/barcode/barcode';
 import { ProductsService } from '../../services/product.service';
+import { AuthService } from '../../services/auth.service';
 import { StoresService } from '../../services/stores.service';
 import { ProductChannelMapping, ProductDetail } from '../../types/product';
 import { StoreSummary } from '../../types/store';
@@ -38,7 +40,9 @@ type ProductTab = 'localizations' | 'stores' | 'stocks' | 'orders';
     TabsModule,
     BadgeModule,
     BarcodeComponent,
+    ConfirmDialogModule,
   ],
+  providers: [ConfirmationService],
   templateUrl: './product-detail-page.html',
   styleUrl: './product-detail-page.sass',
 })
@@ -49,9 +53,13 @@ export class ProductDetailPage implements OnInit {
   private readonly productService = inject(ProductsService);
   private readonly storesService = inject(StoresService);
   private readonly messageService = inject(MessageService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly router = inject(Router);
+  readonly authService = inject(AuthService);
 
   id: string | null = null;
   readonly isLoading = signal(false);
+  readonly isDeleting = signal(false);
   readonly product = signal<ProductDetail | null>(null);
   readonly stores = signal<StoreSummary[]>([]);
   readonly activeTab = signal<ProductTab>('localizations');
@@ -61,22 +69,72 @@ export class ProductDetailPage implements OnInit {
   /** The product has no name of its own, only localized ones: show the first localization. */
   readonly productName = computed(() => this.product()?.localizations?.[0]?.name ?? this.product()?.sku ?? '');
 
-  /** Sum of the stock of every wholesaler. */
-  readonly totalStock = computed(() =>
-    (this.product()?.stocks ?? []).reduce((sum, stock) => sum + stock.stock, 0)
+  // cheapest wholesaler that has stock: orders are taken from it and the webshops get its stock
+  readonly cheapestStock = computed(() =>
+    [...(this.product()?.stocks ?? [])].filter(s => s.stock > 0).sort((a, b) => a.price - b.price)[0] ?? null
   );
+  readonly availableStock = computed(() => this.cheapestStock()?.stock ?? 0);
 
-  /** Stores the product is not uploaded to yet. */
+  // Stores the product is not uploaded to yet, among the ones the user may upload to:
+  // every store for a SYSADMIN, otherwise their own store if they are its moderator or admin
   readonly availableStoreOptions = computed(() => {
     const mapped = new Set((this.product()?.mappings ?? []).map(mapping => mapping.storeId));
-    return this.stores()
+    const own = this.authService.membership()?.store;
+    const stores = this.authService.isSysadmin()
+      ? this.stores()
+      : own && this.authService.hasStoreRole(own.id, 'MODERATOR') ? [{ id: own.id, name: own.name }] : [];
+    return stores
       .filter(store => !mapped.has(store.id))
       .map(store => ({ label: store.name, value: store.id }));
   });
+  readonly canUpload = computed(() =>
+    this.authService.isSysadmin() || this.authService.hasStoreRole(this.authService.ownStoreId(), 'MODERATOR')
+  );
+
+  // the store, order and sync actions follow the store roles of the backend
+  canOpenStore(storeId: string): boolean {
+    return this.authService.hasStoreRole(storeId, 'VIEWER');
+  }
+  canSyncStore(storeId: string): boolean {
+    return this.authService.hasStoreRole(storeId, 'MODERATOR');
+  }
 
   webshopForm = this.fb.nonNullable.group({
     storeId: this.fb.nonNullable.control('', [Validators.required])
   });
+
+  // same confirmation as on the product list; back to the list after deleting
+  confirmDelete(event: Event): void {
+    const product = this.product();
+    if (!product) return;
+
+    this.confirmationService.confirm({
+      target: event.target as EventTarget,
+      message: `Are you sure you want to delete ${this.productName()}? Its images, localizations, wholesaler stocks and store mappings are deleted too`,
+      header: 'Delete product',
+      icon: 'pi pi-exclamation-triangle',
+      rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
+      acceptButtonProps: { label: 'Delete', severity: 'danger' },
+      accept: () => {
+        this.isDeleting.set(true);
+        this.productService.deleteProduct(product.id).subscribe({
+          next: () => {
+            this.isDeleting.set(false);
+            this.messageService.add({ severity: 'success', summary: 'Deleted', detail: 'Product deleted successfully' });
+            this.router.navigate(['/products']);
+          },
+          error: (error) => {
+            this.isDeleting.set(false);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: getApiErrorMessage(error, 'Failed to delete product!'),
+            });
+          },
+        });
+      },
+    });
+  }
 
   ngOnInit(): void {
     this.id = this.route.snapshot.paramMap.get('id');
@@ -107,7 +165,10 @@ export class ProductDetailPage implements OnInit {
     });
   }
 
+  // the list of every store is SYSADMIN only; the others can only upload to their own store
   loadStoreSummaries() {
+    if (!this.authService.isSysadmin()) return;
+
     this.storesService.getStoreSummaries().subscribe({
       next: (payload) => this.stores.set(payload),
       error: (error) => {

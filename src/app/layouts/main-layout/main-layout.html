@@ -1,7 +1,7 @@
 <div class="min-h-screen bg-gray-100">
     <nav class="bg-white shadow">
         <div class="flex h-14 items-center justify-between gap-4 px-6">
-            <a routerLink="/dashboard" class="flex items-center" aria-label="Webshop Central, go to the dashboard">
+            <a [routerLink]="authService.homeUrl()" class="flex items-center" aria-label="Webshop Central, go to the start page">
                 <app-logo size="sm" />
             </a>
 
@@ -22,10 +22,12 @@
             <p-card>
                 <nav class="flex flex-col" aria-label="Main menu">
                     <!-- top level link: aligned with the group titles, not indented -->
+                    @if (authService.canSeeDashboard()) {
                     <a routerLink="/dashboard" class="item-title item-top" [class.active]="active() === 'dashboard'">
                         <i class="pi pi-th-large"></i>
                         <span>Dashboard</span>
                     </a>
+                    }
 
                     @if (ownStore(); as store) {
                     <div class="sidebar-item">

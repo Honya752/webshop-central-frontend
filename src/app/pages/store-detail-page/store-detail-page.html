@@ -68,7 +68,6 @@
             <p-tab value="integration">
                 <span class="flex items-center gap-2"><i class="pi pi-link"></i> Webshop connection</span>
             </p-tab>
-            <p-tab value="api-keys"><span class="flex items-center gap-2"><i class="pi pi-key"></i> API keys</span></p-tab>
             }
         </p-tablist>
 
@@ -146,9 +145,16 @@
                                 <span class="text-sm text-gray-500">{{ productsSummary() }}</span>
                             </div>
                             @if (canSync()) {
-                            <p-button icon="pi pi-sync" label="Sync all products" severity="secondary"
-                                [outlined]="true" [loading]="isSyncingAll()"
-                                [disabled]="!store()?.products?.length" (onClick)="syncAllProducts()" />
+                            <div class="flex gap-2">
+                                @if (outOfSyncCount() > 0) {
+                                <p-button icon="pi pi-exclamation-circle" [label]="'Sync out of sync (' + outOfSyncCount() + ')'"
+                                    severity="warn" [outlined]="true" [loading]="isSyncingAll() && syncingOutOfSyncOnly()"
+                                    [disabled]="isSyncingAll()" (onClick)="syncAllProducts(true)" />
+                                }
+                                <p-button icon="pi pi-sync" label="Sync all products" severity="secondary"
+                                    [outlined]="true" [loading]="isSyncingAll() && !syncingOutOfSyncOnly()"
+                                    [disabled]="!store()?.products?.length || isSyncingAll()" (onClick)="syncAllProducts()" />
+                            </div>
                             }
                         </div>
                     </ng-template>
@@ -262,12 +268,6 @@
                 }
             </p-tabpanel>
 
-            <!-- API keys -->
-            <p-tabpanel value="api-keys">
-                @if (activeTab() === 'api-keys' && canManageKeys() && store(); as s) {
-                <app-store-api-credentials [storeId]="s.id" />
-                }
-            </p-tabpanel>
         </p-tabpanels>
     </p-tabs>
 </p-card>

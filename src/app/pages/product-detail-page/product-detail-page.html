@@ -1,3 +1,4 @@
+<p-confirmdialog />
 <p-card>
     <div class="flex items-start justify-between px-4 mb-6">
         <div>
@@ -7,8 +8,12 @@
             }
         </div>
         @if (product(); as p) {
-        <p-button icon="pi pi-pencil" label="Edit" severity="success" [outlined]="true"
-            [routerLink]="['/product', p.id, 'edit']" />
+        <div class="flex gap-2">
+            <p-button icon="pi pi-pencil" label="Edit" severity="success" [outlined]="true"
+                [routerLink]="['/product', p.id, 'edit']" />
+            <p-button icon="pi pi-trash" label="Delete" severity="danger" [outlined]="true"
+                [loading]="isDeleting()" (onClick)="confirmDelete($event)" />
+        </div>
         }
     </div>
 
@@ -34,12 +39,15 @@
             </div>
             <div class="flex flex-col items-start">
                 <small class="text-gray-500">Available stock</small>
-                <span class="font-bold">{{ totalStock() | number }} pcs</span>
+                <span class="font-bold">{{ availableStock() | number }} pcs</span>
+                @if (cheapestStock(); as cheapest) {
+                <small class="text-gray-500">at {{ cheapest.name }} (cheapest)</small>
+                }
                 @if (product()) {
-                @if (totalStock() <= 0) {
+                @if (availableStock() <= 0) {
                 <p-tag severity="danger" icon="pi pi-times-circle" value="Out of stock" />
                 }
-                @else if (totalStock() <= 5) {
+                @else if (availableStock() <= 5) {
                 <p-tag severity="warn" icon="pi pi-exclamation-triangle" value="Low stock" />
                 }
                 @else {
@@ -144,6 +152,7 @@
                                 <span class="text-xl font-bold">Uploaded to</span>
                                 <span class="text-sm text-gray-500">The sync button uploads the current data again</span>
                             </div>
+                            @if (canUpload()) {
                             <div class="flex gap-2">
                                 <p-select [options]="availableStoreOptions()" formControlName="storeId" optionLabel="label"
                                     optionValue="value" placeholder="Select a store" class="w-64" [checkmark]="true"
@@ -151,6 +160,7 @@
                                 <p-button type="submit" icon="pi pi-upload" label="Upload" [loading]="syncingStoreId() === 'new'"
                                     [disabled]="!webshopForm.controls.storeId.value" />
                             </div>
+                            }
                         </form>
                     </ng-template>
 
@@ -167,7 +177,12 @@
                     <ng-template #body let-map>
                         <tr>
                             <td>
+                                @if (canOpenStore(map.storeId)) {
                                 <a class="link-text font-bold" [routerLink]="['/store', map.storeId]">{{ map.storeName }}</a>
+                                }
+                                @else {
+                                <span class="font-bold">{{ map.storeName }}</span>
+                                }
                                 @if (map.externalUrl) {
                                 <div>
                                     <app-external-link [href]="map.externalUrl" class="text-sm">Open in the webshop</app-external-link>
@@ -185,9 +200,11 @@
                             <td class="font-mono!">{{ map.externalId ?? '-' }}</td>
                             <td class="text-gray-500 whitespace-nowrap">{{ (map.lastSyncedAt | date:'yyyy. MM. dd. HH:mm') ?? '-' }}</td>
                             <td class="w-0">
+                                @if (canSyncStore(map.storeId)) {
                                 <p-button icon="pi pi-sync" [rounded]="true" severity="secondary" [outlined]="true"
                                     [loading]="syncingStoreId() === map.storeId" ariaLabel="Sync to the store"
                                     title="Sync to the store" (onClick)="syncWithStore(map.storeId)" />
+                                }
                             </td>
                         </tr>
                     </ng-template>
@@ -220,7 +237,12 @@
                     <ng-template #body let-stock>
                         <tr>
                             <td>
+                                @if (authService.isSysadmin()) {
                                 <a class="link-text font-bold" [routerLink]="['/wholesaler', stock.wholesalerId]">{{ stock.name }}</a>
+                                }
+                                @else {
+                                <span class="font-bold">{{ stock.name }}</span>
+                                }
                             </td>
                             <td>
                                 @if (stock.stock <= 0) {
@@ -268,14 +290,21 @@
                     <ng-template #body let-order>
                         <tr>
                             <td>
+                                @if (canOpenStore(order.storeId)) {
                                 <a class="link-text font-bold" [routerLink]="['/store', order.storeId]">{{ order.storeName }}</a>
+                                }
+                                @else {
+                                <span class="font-bold">{{ order.storeName }}</span>
+                                }
                             </td>
                             <td class="whitespace-nowrap">{{ order.quantity }} pcs</td>
                             <td class="text-right! font-bold whitespace-nowrap">{{ order.unitPrice | money:order.currency }}</td>
                             <td class="text-gray-500 whitespace-nowrap">{{ order.createdAt | date:'yyyy. MM. dd. HH:mm' }}</td>
                             <td class="w-0">
+                                @if (canOpenStore(order.storeId)) {
                                 <p-button icon="pi pi-chevron-right" [rounded]="true" severity="secondary" [outlined]="true"
                                     [routerLink]="['/order', order.orderId]" ariaLabel="Open order" title="Open order" />
+                                }
                             </td>
                         </tr>
                     </ng-template>

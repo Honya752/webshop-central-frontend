@@ -105,15 +105,18 @@
 
                 <td>
                     @if (item.product) {
-                    @if (authService.isSysadmin()) {
+                    @if (authService.canManageProducts()) {
                     <a class="link-text font-bold" [routerLink]="['/product', item.product.id]">{{ item.product.name }}</a>
                     }
                     @else {
                     <span class="font-bold">{{ item.product.name }}</span>
                     }
                     }
+                    @else if (item.issue === 'UNKNOWN_PRODUCT') {
+                    <span class="font-bold italic">Unknown product: {{ item.name }}</span>
+                    }
                     @else {
-                    <span class="font-bold italic">Unknown product</span>
+                    <span class="font-bold italic">Deleted: {{ item.name }}</span>
                     }
                     <div>
                         <small class="text-gray-500 font-mono">

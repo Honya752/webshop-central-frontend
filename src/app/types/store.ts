@@ -43,26 +43,3 @@ export type UpdateStore = {
     integrationType?: IntegrationType;
     currency?: string;
 };
-
-// API credentials the webshop uses to call this system (`/stores/:id/api-credentials`)
-
-export type StoreApiCredential = {
-    id: string;
-    key: string;
-    label: string | null;
-    isActive: boolean;
-    lastUsedAt: IsoDateString | null;
-    expiresAt: IsoDateString | null;
-    createdAt: IsoDateString;
-};
-
-export type CreateStoreApiCredential = {
-    label: string;
-    expiresAt: IsoDateString;
-};
-
-/** The secret is only returned once, at creation. */
-export type CreatedStoreApiCredential = {
-    key: string;
-    secret: string;
-};

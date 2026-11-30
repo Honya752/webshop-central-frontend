@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -34,6 +34,8 @@ export class StoreJobs implements OnInit {
   readonly loadError = signal<string | null>(null);
   readonly jobs = signal<IntegrationJob[]>([]);
   readonly retrying = signal<string | null>(null);
+  // retrying needs the store admin role (the backend refuses it for moderators)
+  readonly canRetry = computed(() => this.authService.hasStoreRole(this.storeId(), 'ADMIN'));
 
   statusFilter: IntegrationJobStatus | null = null;
 

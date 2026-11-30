@@ -35,6 +35,10 @@ export class AuthService {
     readonly membership = computed(() => this.currentUser()?.storeMembership ?? null);
     /** ID of the store the user belongs to, if any. */
     readonly ownStoreId = computed(() => this.membership()?.store.id ?? null);
+    // the dashboard shows statistics, which only a SYSADMIN or a store member may see
+    readonly canSeeDashboard = computed(() => this.isSysadmin() || !!this.membership());
+    // first page the user can open: the dashboard, or the product list (open to every user)
+    readonly homeUrl = computed(() => (this.canSeeDashboard() ? '/dashboard' : '/products'));
 
     /** True if the user is a SYSADMIN, or a member of the store with at least `required` role. */
     hasStoreRole(storeId: string | null | undefined, required: StoreRole): boolean {
@@ -51,6 +55,16 @@ export class AuthService {
     login(payload: LoginRequest) {
         return this.http
             .post<ApiResponse<LoginResponse>>(`${environment.apiUrl}/auth/login`, payload)
+            .pipe(
+                tap(response => localStorage.setItem(this.tokenKey, response.data.token)),
+                switchMap(() => this.loadCurrentUser())
+            );
+    }
+
+    // New token and profile after the user changed their own account (the role and name are in the token)
+    refreshSession() {
+        return this.http
+            .post<ApiResponse<LoginResponse>>(`${environment.apiUrl}/auth/refresh`, {})
             .pipe(
                 tap(response => localStorage.setItem(this.tokenKey, response.data.token)),
                 switchMap(() => this.loadCurrentUser())

@@ -174,16 +174,16 @@ export class CreateProductPage implements OnInit {
 
   /** Back to the product page if it can be opened, else to the list. */
   cancel(): void {
-    if (this.isEditMode && this.id && this.authService.isSysadmin()) {
+    if (this.isEditMode && this.id && this.authService.canManageProducts()) {
       this.router.navigate(['/product', this.id]);
     } else {
       this.router.navigate(['/products']);
     }
   }
 
-  /** The product page needs SYSADMIN, a moderator goes back to the list. */
+  // the product page needs MODERATOR or SYSADMIN
   private navigateAfterSave(productId: string): void {
-    this.router.navigate(this.authService.isSysadmin() ? ['/product', productId] : ['/products']);
+    this.router.navigate(this.authService.canManageProducts() ? ['/product', productId] : ['/products']);
   }
 
   /** Region codes are stored upper case (HU, EN, ...). */

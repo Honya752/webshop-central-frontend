@@ -14,7 +14,6 @@ import { StoreDetail } from '../../types/store';
 import { ProductWithChannelMapping } from '../../types/product';
 import { OrderStatusTag } from '../../components/order-status-tag/order-status-tag';
 import { StoreIntegrationCredentials } from '../../components/store-integration-credentials/store-integration-credentials';
-import { StoreApiCredentials } from '../../components/store-api-credentials/store-api-credentials';
 import { StoreJobs } from '../../components/store-jobs/store-jobs';
 import { getApiErrorMessage } from '../../utils/api-error';
 
@@ -23,14 +22,14 @@ import { AuthService } from '../../services/auth.service';
 import { BadgeModule } from 'primeng/badge';
 import { platformLabel } from '../../utils/labels';
 
-type StoreTab = 'orders' | 'products' | 'jobs' | 'integration' | 'api-keys';
+type StoreTab = 'orders' | 'products' | 'jobs' | 'integration';
 
 @Component({
   selector: 'app-store-detail-page',
   imports: [ExternalLink, MoneyPipe,
     DatePipe, RouterLink,
     Card, TableModule, ButtonModule, TagModule, TabsModule, ConfirmDialogModule, BadgeModule,
-    OrderStatusTag, StoreIntegrationCredentials, StoreApiCredentials, StoreJobs,
+    OrderStatusTag, StoreIntegrationCredentials, StoreJobs,
   ],
   providers: [ConfirmationService],
   templateUrl: './store-detail-page.html',
@@ -48,6 +47,8 @@ export class StoreDetailPage implements OnInit {
   id: string | null = null;
   readonly isLoading = signal(false);
   readonly isSyncingAll = signal(false);
+  // which of the two sync buttons is running
+  readonly syncingOutOfSyncOnly = signal(false);
   readonly error = signal<string | null>(null);
   readonly store = signal<StoreDetail | null>(null);
   readonly activeTab = signal<StoreTab>('orders');
@@ -74,8 +75,8 @@ export class StoreDetailPage implements OnInit {
   readonly canManageKeys = computed(() => this.authService.hasStoreRole(this.storeId(), 'ADMIN'));
   readonly canSync = computed(() => this.authService.hasStoreRole(this.storeId(), 'MODERATOR'));
   readonly canDelete = computed(() => this.authService.isSysadmin());
-  /** The product page needs the full product data, which is SYSADMIN only. */
-  readonly canOpenProducts = computed(() => this.authService.isSysadmin());
+  // the product page needs the full product data: product MODERATOR or SYSADMIN
+  readonly canOpenProducts = computed(() => this.authService.canManageProducts());
 
   ngOnInit(): void {
     this.id = this.route.snapshot.paramMap.get('id');
@@ -146,13 +147,14 @@ export class StoreDetailPage implements OnInit {
     });
   }
 
-  syncAllProducts() {
+  syncAllProducts(outOfSyncOnly = false) {
     const storeId = this.store()?.id;
     if (!storeId || this.isSyncingAll()) return;
 
     this.isSyncingAll.set(true);
+    this.syncingOutOfSyncOnly.set(outOfSyncOnly);
 
-    this.storesService.syncAllProductsToStore(storeId).subscribe({
+    this.storesService.syncAllProductsToStore(storeId, outOfSyncOnly).subscribe({
       next: (result) => {
         this.isSyncingAll.set(false);
         this.messageService.add({
@@ -180,7 +182,7 @@ export class StoreDetailPage implements OnInit {
 
     this.confirmationService.confirm({
       target: event.target as EventTarget,
-      message: `Are you sure you want to delete ${store.name}? Its API keys, product mappings and memberships are deleted too`,
+      message: `Are you sure you want to delete ${store.name}? Its product mappings and memberships are deleted too`,
       header: 'Delete store',
       icon: 'pi pi-exclamation-triangle',
       rejectButtonProps: {
